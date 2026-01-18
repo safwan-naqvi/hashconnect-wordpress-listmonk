@@ -1,0 +1,16 @@
+.agent
+node_modules/
+vendor/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.vscode/
+.idea/
+*.zip
+composer.phar
+package-lock.json
+yarn.lock
+LISTMONK_API.md 
+PROJECT.md  
+QUICKSTART.md   
