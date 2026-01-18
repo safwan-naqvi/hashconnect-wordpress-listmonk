@@ -73,7 +73,7 @@ class HC_Admin_UI {
 		// Main menu page
 		add_menu_page(
 			__( 'WP Listmonk Bridge', 'hashconnect' ),
-			__( 'Listmonk', 'hashconnect' ),
+			__( '#Connect', 'hashconnect' ),
 			'manage_options',
 			$this->page_slug,
 			array( $this, 'render_dashboard_page' ),

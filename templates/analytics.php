@@ -19,9 +19,37 @@ $analytics = $api->get_campaign_analytics( 'overview' );
 	<p><?php esc_html_e( 'Campaign Performance Overview', 'hashconnect' ); ?></p>
 
 	<?php if ( is_wp_error( $analytics ) ) : ?>
-		<div class="notice notice-error">
-			<p><?php echo esc_html( $analytics->get_error_message() ); ?></p>
-		</div>
+		<?php
+		$error_message = $analytics->get_error_message();
+		// Check if it's a "missing fields" error which typically means no campaigns exist
+		if ( strpos( $error_message, 'Missing field' ) !== false || strpos( $error_message, 'id' ) !== false ) :
+			?>
+			<div class="notice notice-info">
+				<p>
+					<strong><?php esc_html_e( 'No Campaign Data Available', 'hashconnect' ); ?></strong>
+				</p>
+				<p>
+					<?php esc_html_e( 'You haven\'t created any campaigns yet. Campaign analytics will appear here once you create and send your first campaign in Listmonk.', 'hashconnect' ); ?>
+				</p>
+				<p>
+					<?php
+					$api_url = HC()->get_option( 'api_url' );
+					if ( $api_url ) :
+						?>
+						<a href="<?php echo esc_url( rtrim( $api_url, '/' ) . '/campaigns' ); ?>" class="button button-primary" target="_blank">
+							<?php esc_html_e( 'Create Campaign in Listmonk', 'hashconnect' ); ?>
+						</a>
+					<?php endif; ?>
+				</p>
+			</div>
+		<?php else : ?>
+			<div class="notice notice-error">
+				<p>
+					<strong><?php esc_html_e( 'Error Loading Analytics', 'hashconnect' ); ?></strong>
+				</p>
+				<p><?php echo esc_html( $error_message ); ?></p>
+			</div>
+		<?php endif; ?>
 	<?php else : ?>
 
 		<div class="wplm-analytics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 20px 0;">
