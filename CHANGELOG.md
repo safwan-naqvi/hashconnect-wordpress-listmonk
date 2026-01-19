@@ -65,5 +65,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Security**: Security fixes
 - **Technical**: Behind-the-scenes improvements
 
-[1.1.0]: https://github.com/yourusername/hashconnect/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/yourusername/hashconnect/releases/tag/v1.0.0
+[1.1.0]: https://github.com/safwan-naqvi/hashconnect-wordpress-listmonk/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/safwan-naqvi/hashconnect-wordpress-listmonk/releases/tag/v1.0.0

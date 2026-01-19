@@ -8,15 +8,17 @@
 
 ## Overview
 
-WP Listmonk Bridge is a comprehensive WordPress plugin that acts as a "Command Center" for your self-hosted Listmonk installation. Manage lists, subscribers, campaigns, and analytics directly from your WordPress dashboard—no need to log into Listmonk separately.
+WP Listmonk Bridge (HashConnect) is a comprehensive WordPress plugin that acts as a **Command Center** for your self-hosted Listmonk installation. Version 1.1.0 introduces full **CRUD (Create, Read, Update, Delete)** management for subscribers and campaigns, allowing you to manage your entire email marketing workflow without leaving WordPress.
 
 ## Features
 
 ### 🎯 Core Features
+- **Full Subscriber CRUD** - Create, Edit, and Delete subscribers directly from WordPress
+- **Campaign Management** - Full campaign lifecycle management (Create, Edit, Start, Pause, Cancel)
+- **HTML Template Support** - Edit campaign content using WordPress native Rich Text editor
 - **Full Bi-Directional Sync** - Automatic synchronization between WordPress users and Listmonk subscribers
 - **List Management** - View and manage Listmonk lists from WordPress admin
 - **Analytics Dashboard** - Visual charts powered by Chart.js showing campaign statistics
-- **Subscriber Management** - Manage subscribers and their list assignments
 
 ### 🌐 Frontend Features
 - **Subscription Forms** - Shortcodes and Gutenberg blocks for easy embedding
@@ -69,11 +71,11 @@ composer update --no-dev
 
 ### 1. API Setup
 
-Navigate to **Listmonk > Settings** in WordPress admin:
+Navigate to **#Connect > Settings** in WordPress admin:
 
 - **API URL**: Your Listmonk installation URL (e.g., `https://listmonk.example.com`)
 - **Username**: Listmonk admin username
-- **Password**: Listmonk admin password
+- **API Key**: Listmonk API key or password
 
 Click **Test Connection** to verify credentials.
 
@@ -307,8 +309,9 @@ GPL v2 or later - https://www.gnu.org/licenses/gpl-2.0.html
 
 ## Support
 
-- **Issues**: Create an issue on GitHub
+- **Issues**: [GitHub Issue Tracker](https://github.com/safwan-naqvi/hashconnect-wordpress-listmonk/issues)
 - **Documentation**: See `/docs` folder
+- **Owner**: Safwan Naqvi
 - **Email**: safwan.naqvi@gmail.com
 
 ## Credits
