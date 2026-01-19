@@ -15,7 +15,7 @@ $api = HC_Listmonk_API::instance();
 // Get parameters
 $paged = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1;
 $per_page = HC()->get_option( 'items_per_page', 20 );
-$search_query = isset( $_GET['s'] ) ? sanitize_text_field( $_GET['s'] ) : '';
+$search_query = isset( $_GET['s'] ) ? sanitize_text_field( $_GET['s'] ):  '';
 $list_filter = isset( $_GET['list_id'] ) ? intval( $_GET['list_id'] ) : 0;
 
 // Build API arguments
@@ -34,8 +34,8 @@ if ( $list_filter > 0 ) {
 	$api_args['list_id'] = $list_filter;
 }
 
-// Fetch subscribers from Listmonk API
-$response = $api->get_subscribers( $api_args );
+// Fetch subscribers from Listmonk API (disabled cache for admin view to show fresh data)
+$response = $api->get_subscribers( $api_args, false );
 
 // Get available lists for filter
 $lists = $api->get_lists();
@@ -164,17 +164,33 @@ $lists = $api->get_lists();
 								<?php endif; ?>
 							</td>
 							<td>
-								<?php
-								$listmonk_url = HC()->get_option( 'api_url' );
-								if ( $listmonk_url ) :
-									?>
-									<a href="<?php echo esc_url( rtrim( $listmonk_url, '/' ) . '/subscribers/' . $subscriber['id'] ); ?>" 
-									   class="button button-small" 
-									   target="_blank"
-									   title="<?php esc_attr_e( 'View in Listmonk', 'hashconnect' ); ?>">
-										<?php esc_html_e( 'View', 'hashconnect' ); ?>
-									</a>
-								<?php endif; ?>
+								<div class="wplm-actions-wrapper">
+									<button type="button" class="button button-small wplm-edit-subscriber" 
+											data-id="<?php echo esc_attr( $subscriber['id'] ); ?>"
+											data-email="<?php echo esc_attr( $subscriber['email'] ); ?>"
+											data-name="<?php echo esc_attr( $subscriber['name'] ); ?>"
+											data-status="<?php echo esc_attr( $subscriber['status'] ); ?>"
+											title="<?php esc_attr_e( 'Edit Subscriber', 'hashconnect' ); ?>">
+										<?php esc_html_e( 'Edit', 'hashconnect' ); ?>
+									</button>
+									<button type="button" class="button button-small wplm-delete-subscriber" 
+											data-id="<?php echo esc_attr( $subscriber['id'] ); ?>"
+											data-email="<?php echo esc_attr( $subscriber['email'] ); ?>"
+											title="<?php esc_attr_e( 'Delete Subscriber', 'hashconnect' ); ?>">
+										<?php esc_html_e( 'Delete', 'hashconnect' ); ?>
+									</button>
+									<?php
+									$listmonk_url = HC()->get_option( 'api_url' );
+									if ( $listmonk_url ) :
+										?>
+										<a href="<?php echo esc_url( rtrim( $listmonk_url, '/' ) . '/admin/subscribers/' . $subscriber['id'] ); ?>" 
+										   class="button button-small" 
+										   target="_blank"
+										   title="<?php esc_attr_e( 'View in Listmonk', 'hashconnect' ); ?>">
+											<?php esc_html_e( 'View', 'hashconnect' ); ?>
+										</a>
+									<?php endif; ?>
+								</div>
 							</td>
 						</tr>
 					<?php endforeach; ?>
@@ -237,6 +253,68 @@ $lists = $api->get_lists();
 	<?php endif; ?>
 </div>
 
+<!-- Edit Subscriber Modal -->
+<div id="wplm-edit-modal" class="wplm-modal" style="display: none;">
+	<div class="wplm-modal-backdrop"></div>
+	<div class="wplm-modal-content">
+		<div class="wplm-modal-header">
+			<h2><?php esc_html_e( 'Edit Subscriber', 'hashconnect' ); ?></h2>
+			<button type="button" class="wplm-modal-close">&times;</button>
+		</div>
+		<div class="wplm-modal-body">
+			<form id="wplm-edit-form">
+				<input type="hidden" id="edit-subscriber-id" name="subscriber_id">
+				
+				<div class="wplm-form-group">
+					<label for="edit-email"><?php esc_html_e( 'Email', 'hashconnect' ); ?> *</label>
+					<input type="email" id="edit-email" name="email" required>
+				</div>
+				
+				<div class="wplm-form-group">
+					<label for="edit-name"><?php esc_html_e( 'Name', 'hashconnect' ); ?></label>
+					<input type="text" id="edit-name" name="name">
+				</div>
+				
+				<div class="wplm-form-group">
+					<label for="edit-status"><?php esc_html_e( 'Status', 'hashconnect' ); ?></label>
+					<select id="edit-status" name="status">
+						<option value="enabled"><?php esc_html_e( 'Enabled', 'hashconnect' ); ?></option>
+						<option value="disabled"><?php esc_html_e( 'Disabled', 'hashconnect' ); ?></option>
+						<option value="blocklisted"><?php esc_html_e( 'Blocklisted', 'hashconnect' ); ?></option>
+					</select>
+				</div>
+				
+				<div class="wplm-form-group">
+					<label><?php esc_html_e( 'Lists', 'hashconnect' ); ?></label>
+					<div id="edit-lists-container">
+						<?php if ( ! is_wp_error( $lists ) && ! empty( $lists ) ) : ?>
+							<?php foreach ( $lists as $list ) : ?>
+								<label class="wplm-checkbox-label">
+									<input type="checkbox" name="lists[]" value="<?php echo esc_attr( $list['id'] ); ?>">
+									<?php echo esc_html( $list['name'] ); ?>
+								</label>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</div>
+				</div>
+				
+				<div class="wplm-loading" style="display: none;">
+					<span class="spinner is-active"></span>
+					<?php esc_html_e( 'Saving...', 'hashconnect' ); ?>
+				</div>
+			</form>
+		</div>
+		<div class="wplm-modal-footer">
+			<button type="button" class="button button-large wplm-modal-close">
+				<?php esc_html_e( 'Cancel', 'hashconnect' ); ?>
+			</button>
+			<button type="button" class="button button-primary button-large" id="wplm-save-subscriber">
+				<?php esc_html_e( 'Save Changes', 'hashconnect' ); ?>
+			</button>
+		</div>
+	</div>
+</div>
+
 <style>
 .wplm-list-badge {
 	display: inline-block;
@@ -280,6 +358,104 @@ $lists = $api->get_lists();
 .wplm-status-success {
 	background: #d4edda;
 	color: #155724;
+}
+.wplm-actions-wrapper {
+	display: flex;
+	gap: 5px;
+	flex-wrap: wrap;
+}
+.wplm-modal {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 100000;
+}
+.wplm-modal-backdrop {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: rgba(0, 0, 0, 0.7);
+}
+.wplm-modal-content {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	background: #fff;
+	border-radius: 4px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+	max-width: 600px;
+	width: 90%;
+	max-height: 90vh;
+	display: flex;
+	flex-direction: column;
+}
+.wplm-modal-header {
+	padding: 20px;
+	border-bottom: 1px solid #ddd;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+.wplm-modal-header h2 {
+	margin: 0;
+	font-size: 18px;
+}
+.wplm-modal-close {
+	background: none;
+	border: none;
+	font-size: 28px;
+	line-height: 1;
+	cursor: pointer;
+	padding: 0;
+	color: #999;
+}
+.wplm-modal-close:hover {
+	color: #333;
+}
+.wplm-modal-body {
+	padding: 20px;
+	overflow-y: auto;
+	flex: 1;
+}
+.wplm-modal-footer {
+	padding: 15px 20px;
+	border-top: 1px solid #ddd;
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+.wplm-form-group {
+	margin-bottom: 20px;
+}
+.wplm-form-group label {
+	display: block;
+	margin-bottom: 5px;
+	font-weight: 600;
+}
+.wplm-form-group input[type="text"],
+.wplm-form-group input[type="email"],
+.wplm-form-group select {
+	width: 100%;
+	padding: 8px 12px;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+}
+.wplm-checkbox-label {
+	display: block;
+	margin-bottom: 8px;
+}
+.wplm-checkbox-label input[type="checkbox"] {
+	margin-right: 8px;
+}
+.wplm-loading {
+	text-align: center;
+	padding: 10px;
+	color: #999;
 }
 </style>
 
@@ -328,6 +504,183 @@ jQuery(document).ready(function($) {
 		}
 		
 		syncBatch(0);
+	});
+
+	// Edit Subscriber
+	$(document).on('click', '.wplm-edit-subscriber', function() {
+		var $btn = $(this);
+		var subscriberId = $btn.data('id');
+		var email = $btn.data('email');
+		var name = $btn.data('name');
+		var status = $btn.data('status');
+		
+		// Show modal
+		$('#wplm-edit-modal').show();
+		
+		// Set form values from data attributes first
+		$('#edit-subscriber-id').val(subscriberId);
+		$('#edit-email').val(email);
+		$('#edit-name').val(name);
+		$('#edit-status').val(status);
+		
+		// Uncheck all lists initially
+		$('#edit-lists-container input[type="checkbox"]').prop('checked', false);
+		
+		// Load full subscriber details from API to get lists
+		$.ajax({
+			url: ajaxurl,
+			method: 'POST',
+			data: {
+				action: 'HC_get_subscriber',
+				nonce: wplmAdmin.nonce,
+				subscriber_id: subscriberId
+			},
+			success: function(response) {
+				console.log('Get Subscriber Response:', response);
+				
+				if (response.success && response.data && response.data.subscriber) {
+					var subscriber = response.data.subscriber;
+					console.log('Subscriber data:', subscriber);
+					
+					// Update form fields with fresh data from API
+					if (subscriber.email) $('#edit-email').val(subscriber.email);
+					if (subscriber.name) $('#edit-name').val(subscriber.name);
+					if (subscriber.status) $('#edit-status').val(subscriber.status);
+					if (subscriber.id) $('#edit-subscriber-id').val(subscriber.id);
+					
+					// Check lists this subscriber belongs to
+					if (subscriber.lists && Array.isArray(subscriber.lists) && subscriber.lists.length > 0) {
+						console.log('Subscriber lists:', subscriber.lists);
+						subscriber.lists.forEach(function(list) {
+							var listId = list.id || list;
+							console.log('Checking list:', listId);
+							$('#edit-lists-container input[value="' + listId + '"]').prop('checked', true);
+						});
+					} else {
+						console.log('No lists found for subscriber');
+					}
+				} else {
+					console.error('Invalid response structure:', response);
+				}
+			},
+			error: function(xhr, status, error) {
+				console.error('AJAX Error getting subscriber:', error);
+				console.error('Response:', xhr.responseText);
+			}
+		});
+	});
+
+	// Close Modal
+	$('.wplm-modal-close, .wplm-modal-backdrop').on('click', function() {
+		$('#wplm-edit-modal').hide();
+	});
+
+	// Save Subscriber
+	$('#wplm-save-subscriber').on('click', function() {
+		var subscriberId = $('#edit-subscriber-id').val();
+		var email = $('#edit-email').val();
+		var name = $('#edit-name').val();
+		var status = $('#edit-status').val();
+		var lists = [];
+		
+		// Build lists array as simple integer IDs (Listmonk standard)
+		$('#edit-lists-container input[type="checkbox"]:checked').each(function() {
+			lists.push(parseInt($(this).val()));
+		});
+		
+		console.log('Saving subscriber:', {subscriberId, email, name, status, lists});
+		console.log('Lists to send:', JSON.stringify(lists));
+		
+		if (!email) {
+			alert('<?php esc_html_e( 'Email is required.', 'hashconnect' ); ?>');
+			return;
+		}
+		
+		$('.wplm-loading').show();
+		$('#wplm-save-subscriber').prop('disabled', true);
+		
+		// Prepare form data
+		var formData = new FormData();
+		formData.append('action', 'HC_update_subscriber');
+		formData.append('nonce', wplmAdmin.nonce);
+		formData.append('subscriber_id', subscriberId);
+		formData.append('email', email);
+		formData.append('name', name);
+		formData.append('status', status);
+		
+		// Add lists to formData
+		lists.forEach(function(listId) {
+			formData.append('lists[]', listId);
+		});
+		
+		$.ajax({
+			url: ajaxurl,
+			method: 'POST',
+			data: formData,
+			processData: false,
+			contentType: false,
+			success: function(response) {
+				console.log('Update Response:', response);
+				$('.wplm-loading').hide();
+				$('#wplm-save-subscriber').prop('disabled', false);
+				
+				if (response.success) {
+					alert(response.data.message || '<?php esc_html_e( 'Subscriber updated successfully.', 'hashconnect' ); ?>');
+					$('#wplm-edit-modal').hide();
+					location.reload();
+				} else {
+					alert(response.data.message || '<?php esc_html_e( 'Update failed.', 'hashconnect' ); ?>');
+				}
+			},
+			error: function(xhr, status, error) {
+				console.error('AJAX Error updating subscriber:', error);
+				console.error('Response:', xhr.responseText);
+				$('.wplm-loading').hide();
+				$('#wplm-save-subscriber').prop('disabled', false);
+				alert('<?php esc_html_e( 'Update failed. Please try again. Check console for details.', 'hashconnect' ); ?>');
+			}
+		});
+	});
+
+	// Delete Subscriber
+	$(document).on('click', '.wplm-delete-subscriber', function() {
+		var $btn = $(this);
+		var subscriberId = $btn.data('id');
+		var email = $btn.data('email');
+		
+		console.log('Deleting subscriber:', subscriberId, email);
+		
+		if (!confirm('<?php esc_html_e( 'Are you sure you want to delete subscriber: ', 'hashconnect' ); ?>' + email + '?')) {
+			return;
+		}
+		
+		$btn.prop('disabled', true).text('<?php esc_html_e( 'Deleting...', 'hashconnect' ); ?>');
+		
+		$.ajax({
+			url: ajaxurl,
+			method: 'POST',
+			data: {
+				action: 'HC_delete_subscriber',
+				nonce: wplmAdmin.nonce,
+				subscriber_id: subscriberId
+			},
+			success: function(response) {
+				console.log('Delete Response:', response);
+				if (response.success) {
+					alert(response.data.message || '<?php esc_html_e( 'Subscriber deleted successfully.', 'hashconnect' ); ?>');
+					location.reload();
+				} else {
+					alert(response.data.message || '<?php esc_html_e( 'Delete failed.', 'hashconnect' ); ?>');
+					$btn.prop('disabled', false).text('<?php esc_html_e( 'Delete', 'hashconnect' ); ?>');
+				}
+			},
+			error: function(xhr, status, error) {
+				console.error('AJAX Error deleting subscriber:', error);
+				console.error('Response:', xhr.responseText);
+				alert('<?php esc_html_e( 'Delete failed. Please try again. Check console for details.', 'hashconnect' ); ?>');
+				$btn.prop('disabled', false).text('<?php esc_html_e( 'Delete', 'hashconnect' ); ?>');
+			}
+		});
 	});
 });
 </script>

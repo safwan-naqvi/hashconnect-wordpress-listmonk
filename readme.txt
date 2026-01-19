@@ -5,7 +5,7 @@ Tags: listmonk, newsletter, email marketing, woocommerce, subscribers
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,23 +129,17 @@ Yes! HashConnect is translation-ready and includes a .pot file for translators. 
 
 == Changelog ==
 
+= 1.1.0 - 2026-01-20 =
+* Full CRUD functionality for Subscribers (Create, Read, Update, Delete)
+* Full CRUD functionality for Campaigns (Create, Read, Update, Delete)
+* New Campaign Editor with support for HTML Templates and Rich Text
+* Real-time campaign controls (Start, Pause, Cancel)
+* Real-time interface (disabled caching for administration panels)
+* Fixed subscriber edit modal and list synchronization bugs
+* Fixed campaign 404 and pagination issues
+
 = 1.0.0 - 2026-01-18 =
 * Initial release
-* API connection with authentication
-* Subscriber sync (single and bulk)
-* Campaign list view
-* Analytics dashboard
-* Bounce management
-* Transactional email support
-* Media library integration
-* WooCommerce checkout integration
-* Maintenance tools
-* Shortcode for subscription forms
-* Webhook support for real-time updates
-* Import/Export functionality  
-* Dashboard widgets
-* List management
-* Complete WordPress.org compliance
 
 == Upgrade Notice ==
 

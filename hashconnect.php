@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants
-define( 'HC_VERSION', '1.0.0' );
+define( 'HC_VERSION', '1.1.0' );
 define( 'HC_PLUGIN_FILE', __FILE__ );
 define( 'HC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -100,6 +100,7 @@ class HashConnect {
 		require_once HC_PLUGIN_DIR . 'includes/class-transactional.php';
 		require_once HC_PLUGIN_DIR . 'includes/class-media-manager.php';
 		require_once HC_PLUGIN_DIR . 'includes/class-subscriber-sync.php';
+		require_once HC_PLUGIN_DIR . 'includes/class-campaign-manager.php';
 
 		// WooCommerce integration (conditional)
 		if ( class_exists( 'WooCommerce' ) ) {
@@ -141,6 +142,7 @@ class HashConnect {
 		HC_Transactional::instance();
 		new HC_Media_Manager();
 		HC_Subscriber_Sync::instance();
+		new HC_Campaign_Manager();
 
 		// Initialize WooCommerce integration if available
 		if ( class_exists( 'WooCommerce' ) && $this->get_option( 'woo_enable', false ) ) {

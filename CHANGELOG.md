@@ -5,43 +5,34 @@ All notable changes to HashConnect (WP Listmonk Bridge) will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-01-20
 
 ### Added
-- Search functionality for subscribers by email or name
-- List filtering dropdown to filter subscribers by specific Listmonk lists  
-- WordPress user linking indicator showing which subscribers are connected to WP users
-- Color-coded status badges for quick visual identification of subscriber states
-- Direct "View in Listmonk" links for each subscriber
-- API-based pagination for subscribers using Listmonk's native pagination
-- List subscription status display showing all lists a subscriber belongs to
-- "Clear Filters" button when search or filters are active
-- Professional error handling with contextual messages in Analytics page
-
-### Changed
-- **BREAKING**: Admin menu name changed from "Listmonk" to "#Connect" for better branding
-- Subscribers page now fetches ALL subscribers from Listmonk API instead of only WordPress users
-- Subscriber display now shows comprehensive data: ID, email, name, lists, status, creation date
-- Analytics page error messages now show user-friendly guidance instead of technical errors
-- Analytics page displays helpful "Create Campaign" button when no campaigns exist
-- Subscribers pagination now handles unlimited users (was hardcoded to 20)
-- Improved table layout with better column organization and data presentation
+- **Subscribers**: Full CRUD (Create, Read, Update, Delete) functionality directly within WordPress
+- **Subscribers**: Interactive "Edit Subscriber" modal with list management
+- **Subscribers**: Real-time list subscription status synchronization
+- **Campaigns**: Full CRUD (Create, Read, Update, Delete) functionality directly within WordPress
+- **Campaigns**: Complete Campaign Editor with tabs (Campaign, Content, Attributes)
+- **Campaigns**: Support for **HTML Templates** and Rich Text editing via WordPress native editor
+- **Campaigns**: Real-time campaign controls: Start, Pause, and Cancel actions
+- **Campaigns**: Test Email sidebar panel in editor to verify design before sending
+- **General**: Real-time data fetching (caching disabled in administration views) for instant feedback
 
 ### Fixed
-- Subscribers panel not showing all registered users (was limited to first 20)
-- Analytics page showing raw API error "Missing field(s): `id`" 
-- No way to search or filter subscribers
-- Missing visibility into which lists subscribers belong to
-- No indication of WordPress user connection status
+- Subscriber "View" button opening wrong URL (corrected to `/admin/subscribers/ID`)
+- Edit modal lists not being pre-checked correctly
+- "Unmarshal type error" when updating subscriber lists
+- AJAX handlers registration for subscriber management
+- Listmonk API list format mismatch during updates
+- Data staleness due to aggressive 1-hour caching in admin panels
 
 ### Technical
-- Integrated `HC_Listmonk_API::get_subscribers()` for full API data access
-- Added SQL query support for advanced subscriber filtering
-- Implemented proper API error detection for missing campaigns vs genuine errors
-- Added custom CSS for status badges and list display
-- Maintained backward compatibility with WordPress user sync functionality
+- Added `HC_Campaign_Manager` for centralized campaign management
+- Refactored `HC_Listmonk_API` to support cache control for all core methods
+- Optimized AJAX data serialization using `FormData` for complex arrays
+- Implemented dual-view logic for `campaigns.php` (List vs Editor)
 
-## [1.0.0] - Previous Release
+## [1.0.0] - 2026-01-18
 
 ### Added
 - Initial plugin release
@@ -74,5 +65,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Security**: Security fixes
 - **Technical**: Behind-the-scenes improvements
 
-[Unreleased]: https://github.com/yourusername/hashconnect/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/yourusername/hashconnect/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/yourusername/hashconnect/releases/tag/v1.0.0

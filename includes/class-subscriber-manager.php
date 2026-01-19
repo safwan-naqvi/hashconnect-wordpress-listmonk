@@ -53,6 +53,11 @@ class HC_Subscriber_Manager {
 		add_action( 'wp_ajax_HC_update_subscriber_lists', array( $this, 'ajax_update_subscriber_lists' ) );
 		add_action( 'wp_ajax_HC_sync_single_user', array( $this, 'ajax_sync_single_user' ) );
 		add_action( 'wp_ajax_HC_bulk_sync', array( $this, 'ajax_bulk_sync' ) );
+		
+		// Subscriber CRUD AJAX handlers
+		add_action( 'wp_ajax_HC_get_subscriber', array( $this, 'ajax_get_subscriber' ) );
+		add_action( 'wp_ajax_HC_update_subscriber', array( $this, 'ajax_update_subscriber' ) );
+		add_action( 'wp_ajax_HC_delete_subscriber', array( $this, 'ajax_delete_subscriber' ) );
 	}
 
 	/**
@@ -401,5 +406,113 @@ class HC_Subscriber_Manager {
 				'results' => $results,
 			)
 		);
+	}
+
+	/**
+	 * AJAX: Get subscriber details
+	 */
+	public function ajax_get_subscriber() {
+		// Verify nonce
+		check_ajax_referer( 'HC_admin_nonce', 'nonce' );
+
+		// Check permissions
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'hashconnect' ) ) );
+		}
+
+		$subscriber_id = isset( $_POST['subscriber_id'] ) ? intval( $_POST['subscriber_id'] ) : 0;
+
+		if ( ! $subscriber_id ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid subscriber ID.', 'hashconnect' ) ) );
+		}
+
+		$api = HC_Listmonk_API::instance();
+		$subscriber = $api->get_subscriber( $subscriber_id );
+
+		if ( is_wp_error( $subscriber ) ) {
+			wp_send_json_error( array( 'message' => $subscriber->get_error_message() ) );
+		}
+
+		wp_send_json_success( array( 'subscriber' => $subscriber ) );
+	}
+
+	/**
+	 * AJAX: Update subscriber
+	 */
+	public function ajax_update_subscriber() {
+		// Verify nonce
+		check_ajax_referer( 'HC_admin_nonce', 'nonce' );
+
+		// Check permissions
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'hashconnect' ) ) );
+		}
+
+		$subscriber_id = isset( $_POST['subscriber_id'] ) ? intval( $_POST['subscriber_id'] ) : 0;
+		$name = isset( $_POST['name'] ) ? sanitize_text_field( $_POST['name'] ) : '';
+		$email = isset( $_POST['email'] ) ? sanitize_email( $_POST['email'] ) : '';
+		$status = isset( $_POST['status'] ) ? sanitize_text_field( $_POST['status'] ) : 'enabled';
+		$lists = isset( $_POST['lists'] ) ? $_POST['lists'] : array();
+
+		// Log what we received (for debugging)
+		error_log( 'HC Update Subscriber - ID: ' . $subscriber_id );
+		error_log( 'HC Update Subscriber - Lists received: ' . print_r( $lists, true ) );
+
+		if ( ! $subscriber_id ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid subscriber ID.', 'hashconnect' ) ) );
+		}
+
+		if ( empty( $email ) || ! is_email( $email ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid email address.', 'hashconnect' ) ) );
+		}
+
+		$api = HC_Listmonk_API::instance();
+
+		// Update subscriber info including lists (single call)
+		$data = array(
+			'email'  => $email,
+			'name'   => $name,
+			'status' => $status,
+			'lists'  => array_map( 'intval', $lists ),
+		);
+
+		$result = $api->update_subscriber( $subscriber_id, $data );
+
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+
+		wp_send_json_success( array(
+			'message'    => __( 'Subscriber updated successfully.', 'hashconnect' ),
+			'subscriber' => isset( $result['data'] ) ? $result['data'] : $result,
+		) );
+	}
+
+	/**
+	 * AJAX: Delete subscriber
+	 */
+	public function ajax_delete_subscriber() {
+		// Verify nonce
+		check_ajax_referer( 'HC_admin_nonce', 'nonce' );
+
+		// Check permissions
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'hashconnect' ) ) );
+		}
+
+		$subscriber_id = isset( $_POST['subscriber_id'] ) ? intval( $_POST['subscriber_id'] ) : 0;
+
+		if ( ! $subscriber_id ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid subscriber ID.', 'hashconnect' ) ) );
+		}
+
+		$api = HC_Listmonk_API::instance();
+		$result = $api->delete_subscriber( $subscriber_id );
+
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Subscriber deleted successfully.', 'hashconnect' ) ) );
 	}
 }

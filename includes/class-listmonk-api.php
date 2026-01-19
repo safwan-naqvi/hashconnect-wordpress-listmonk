@@ -215,16 +215,16 @@ class HC_Listmonk_API {
 	public function clear_cache( $pattern = '' ) {
 		global $wpdb;
 
-		if ( empty( $pattern ) ) {
-			// Clear all plugin transients
+		if ( empty( $pattern ) || 'subscribers' === $pattern || 'campaigns' === $pattern ) {
+			// Clear all plugin transients to be safe
 			$wpdb->query(
 				"DELETE FROM {$wpdb->options} 
 				WHERE option_name LIKE '_transient_HC_api_%' 
 				OR option_name LIKE '_transient_timeout_HC_api_%'"
 			);
-			WPLM()->log( 'Cleared all API cache' );
+			WPLM()->log( 'Cleared API cache' );
 		} else {
-			// Clear specific pattern
+			// Individual pattern clearing is unreliable due to MD5 keys, but we keep it for now
 			$wpdb->query(
 				$wpdb->prepare(
 					"DELETE FROM {$wpdb->options} 
@@ -234,7 +234,6 @@ class HC_Listmonk_API {
 					'_transient_timeout_HC_api_' . $pattern . '%'
 				)
 			);
-			WPLM()->log( "Cleared cache for pattern: {$pattern}" );
 		}
 	}
 
@@ -334,10 +333,11 @@ class HC_Listmonk_API {
 	/**
 	 * Get subscribers
 	 *
-	 * @param array $args Query arguments (page, per_page, query, list_id).
+	 * @param array $args  Query arguments (page, per_page, query, list_id).
+	 * @param bool  $cache Whether to use cache.
 	 * @return array|WP_Error Subscribers data or error.
 	 */
-	public function get_subscribers( $args = array() ) {
+	public function get_subscribers( $args = array(), $cache = true ) {
 		$defaults = array(
 			'page'     => 1,
 			'per_page' => 100,
@@ -362,7 +362,7 @@ class HC_Listmonk_API {
 		}
 
 		$endpoint = '/subscribers?' . http_build_query( $query_params );
-		$response = $this->request( $endpoint, 'GET' );
+		$response = $this->request( $endpoint, 'GET', array(), $cache );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -374,11 +374,12 @@ class HC_Listmonk_API {
 	/**
 	 * Get single subscriber
 	 *
-	 * @param int $subscriber_id Subscriber ID.
+	 * @param int  $subscriber_id Subscriber ID.
+	 * @param bool $cache         Whether to use cache.
 	 * @return array|WP_Error Subscriber data or error.
 	 */
-	public function get_subscriber( $subscriber_id ) {
-		$response = $this->request( "/subscribers/{$subscriber_id}", 'GET' );
+	public function get_subscriber( $subscriber_id, $cache = true ) {
+		$response = $this->request( "/subscribers/{$subscriber_id}", 'GET', array(), $cache );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -482,14 +483,16 @@ class HC_Listmonk_API {
 	/**
 	 * Get campaigns
 	 *
-	 * @param array $args Query arguments (status, page, per_page).
+	 * @param array $args  Query arguments (status, page, per_page).
+	 * @param bool  $cache Whether to use cache.
 	 * @return array|WP_Error Campaigns data or error.
 	 */
-	public function get_campaigns( $args = array() ) {
+	public function get_campaigns( $args = array(), $cache = true ) {
 		$defaults = array(
 			'status'   => '',
 			'page'     => 1,
 			'per_page' => 20,
+			'query'    => '',
 		);
 
 		$args = wp_parse_args( $args, $defaults );
@@ -503,24 +506,30 @@ class HC_Listmonk_API {
 			$query_params['status'] = $args['status'];
 		}
 
+		if ( ! empty( $args['query'] ) ) {
+			$query_params['query'] = $args['query'];
+		}
+
 		$endpoint = '/campaigns?' . http_build_query( $query_params );
-		$response = $this->request( $endpoint, 'GET' );
+		$response = $this->request( $endpoint, 'GET', array(), $cache );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
-		return isset( $response['data']['results'] ) ? $response['data']['results'] : array();
+		// Return full response data including pagination info
+		return isset( $response['data'] ) ? $response['data'] : array();
 	}
 
 	/**
 	 * Get single campaign
 	 *
-	 * @param int $campaign_id Campaign ID.
+	 * @param int  $campaign_id Campaign ID.
+	 * @param bool $cache       Whether to use cache.
 	 * @return array|WP_Error Campaign data or error.
 	 */
-	public function get_campaign( $campaign_id ) {
-		$response = $this->request( "/campaigns/{$campaign_id}", 'GET' );
+	public function get_campaign( $campaign_id, $cache = true ) {
+		$response = $this->request( "/campaigns/{$campaign_id}", 'GET', array(), $cache );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -573,6 +582,77 @@ class HC_Listmonk_API {
 	public function delete_campaign( $campaign_id ) {
 		$this->clear_cache( 'campaigns' );
 		return $this->request( "/campaigns/{$campaign_id}", 'DELETE', array(), false );
+	}
+
+	/**
+	 * Get campaign preview
+	 *
+	 * @param int $campaign_id Campaign ID.
+	 * @return string|WP_Error HTML preview or error.
+	 */
+	public function get_campaign_preview( $campaign_id ) {
+		$response = $this->request( "/campaigns/{$campaign_id}/preview", 'GET', array(), false );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Get running campaign stats
+	 *
+	 * @param array $campaign_ids Array of campaign IDs.
+	 * @return array|WP_Error Stats data or error.
+	 */
+	public function get_running_stats( $campaign_ids = array() ) {
+		$query_params = array();
+
+		if ( ! empty( $campaign_ids ) ) {
+			foreach ( $campaign_ids as $id ) {
+				$query_params[] = 'campaign_id=' . intval( $id );
+			}
+		}
+
+		$endpoint = '/campaigns/running/stats';
+		if ( ! empty( $query_params ) ) {
+			$endpoint .= '?' . implode( '&', $query_params );
+		}
+
+		$response = $this->request( $endpoint, 'GET', array(), false );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		return isset( $response['data'] ) ? $response['data'] : array();
+	}
+
+	/**
+	 * Send test campaign
+	 *
+	 * @param int   $campaign_id Campaign ID.
+	 * @param array $subscribers Array of subscriber emails or IDs.
+	 * @return array|WP_Error Response or error.
+	 */
+	public function send_test_campaign( $campaign_id, $subscribers ) {
+		$data = array(
+			'subscribers' => $subscribers,
+		);
+
+		return $this->request( "/campaigns/{$campaign_id}/test", 'POST', $data, false );
+	}
+
+	/**
+	 * Archive campaign
+	 *
+	 * @param int $campaign_id Campaign ID.
+	 * @return array|WP_Error Response or error.
+	 */
+	public function archive_campaign( $campaign_id ) {
+		$this->clear_cache( 'campaigns' );
+		return $this->request( "/campaigns/{$campaign_id}/archive", 'PUT', array(), false );
 	}
 
 	// =====================================================
